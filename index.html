@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Scholarship Management System</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    margin: 0; padding: 0; background: #f5f5f5;
+  }
+  header {
+    background: #0066cc;
+    color: white;
+    padding: 15px;
+    text-align: center;
+  }
+  #container {
+    max-width: 900px;
+    margin: 20px auto;
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+  }
+  form > div {
+    margin-bottom: 10px;
+  }
+  label {
+    display: block;
+    font-weight: bold;
+  }
+  input, select, textarea {
+    width: 100%;
+    padding: 8px;
+    box-sizing: border-box;
+    margin-top: 4px;
+  }
+  button {
+    background: #0066cc;
+    color: white;
+    border: none;
+    padding: 10px 15px;
+    cursor: pointer;
+    border-radius: 4px;
+  }
+  button:hover {
+    background: #004999;
+  }
+  .hidden {
+    display: none;
+  }
+  #scholarship-list div {
+    border-bottom: 1px solid #ccc;
+    padding: 10px 0;
+  }
+  nav {
+    margin-bottom: 20px;
+  }
+  nav button {
+    margin-right: 5px;
+  }
+  .message {
+    background: #d9edf7;
+    color: #31708f;
+    padding: 10px;
+    border-radius: 4px;
+    margin-bottom: 10px;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Scholarship Management System</h1>
+</header>
+<div id="container">
+  <nav id="nav-bar">
+    <button id="btn-home">Home</button>
+    <button id="btn-register">Student Register</button>
+    <button id="btn-login">Student Login</button>
+    <button id="btn-admin-login">Admin Login</button>
+    <button id="btn-logout" class="hidden">Logout</button>
+  </nav>
+
+  <div id="message" class="message hidden"></div>
+
+  <!-- Student Registration -->
+  <section id="section-register" class="hidden">
+    <h2>Student Registration</h2>
+    <form id="form-register">
+      <div><label for="reg-name">Full Name</label><input type="text" id="reg-name" required /></div>
+      <div><label for="reg-email">Email</label><input type="email" id="reg-email" required /></div>
+      <div><label for="reg-studentid">Student ID</label><input type="text" id="reg-studentid" required /></div>
+      <div><label for="reg-password">Password</label><input type="password" id="reg-password" required /></div>
+      <button type="submit">Register</button>
+    </form>
+  </section>
+
+  <!-- Student Login -->
+  <section id="section-login" class="hidden">
+    <h2>Student Login</h2>
+    <form id="form-login">
+      <div><label for="login-email">Email</label><input type="email" id="login-email" required /></div>
+      <div><label for="login-password">Password</label><input type="password" id="login-password" required /></div>
+      <button type="submit">Login</button>
+    </form>
+  </section>
+
+  <!-- Admin Login -->
+  <section id="section-admin-login" class="hidden">
+    <h2>Admin Login</h2>
+    <form id="form-admin-login">
+      <div><label for="admin-username">Username</label><input type="text" id="admin-username" required /></div>
+      <div><label for="admin-password">Password</label><input type="password" id="admin-password" required /></div>
+      <button type="submit">Login</button>
+    </form>
+  </section>
+
+  <!-- Dashboard -->
+  <section id="section-dashboard" class="hidden">
+    <h2>Welcome, <span id="user-name"></span></h2>
+    <div id="student-section" class="hidden">
+      <h3>Available Scholarships</h3>
+      <div id="scholarship-list"></div>
+
+      <h3>Apply for Scholarship</h3>
+      <form id="form-apply" enctype="multipart/form-data">
+        <div>
+          <label for="apply-scholarship">Select Scholarship</label>
+          <select id="apply-scholarship" required></select>
+        </div>
+        <div>
+          <label for="apply-doc">Upload Document (PDF, JPG)</label>
+          <input type="file" id="apply-doc" accept=".pdf,image/*" required />
+        </div>
+        <button type="submit">Submit Application</button>
+      </form>
+    </div>
+
+    <div id="admin-section" class="hidden">
+      <h3>Post New Scholarship</h3>
+      <form id="form-post-scholarship">
+        <div><label for="sch-name">Scholarship Title</label><input type="text" id="sch-name" required /></div>
+        <div><label for="sch-desc">Description</label><textarea id="sch-desc" required></textarea></div>
+        <div><label for="sch-eligibility">Eligibility Criteria</label><textarea id="sch-eligibility" required></textarea></div>
+        <button type="submit">Post Scholarship</button>
+      </form>
+
+      <h3>Posted Scholarships</h3>
+      <div id="admin-scholarship-list"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+  // In-memory storage (simulate database)
+  let students = [];
+  let admins = [{username: 'admin', password: 'admin123'}]; // simple fixed admin
+  let scholarships = [
+    {id: 1, title: "Science Scholarship", description: "For science students", eligibility: "GPA > 3.5"},
+    {id: 2, title: "Arts Scholarship", description: "For arts students", eligibility: "GPA > 3.0"}
+  ];
+  let applications = [];
+  let currentUser = null;
+  let currentRole = null; // 'student' or 'admin'
+
+  const navBar = document.getElementById('nav-bar');
+  const sections = {
+    register: document.getElementById('section-register'),
+    login: document.getElementById('section-login'),
+    adminLogin: document.getElementById('section-admin-login'),
+    dashboard: document.getElementById('section-dashboard')
+  };
+  const messageBox = document.getElementById('message');
+  const btnLogout = document.getElementById('btn-logout');
+
+  // Utility Functions
+  function showMessage(msg) {
+    messageBox.textContent = msg;
+    messageBox.classList.remove('hidden');
+    setTimeout(() => messageBox.classList.add('hidden'), 4000);
+  }
+
+  function switchSection(show) {
+    Object.keys(sections).forEach(key => {
+      if (key === show) sections[key].classList.remove('hidden');
+      else sections[key].classList.add('hidden');
+    });
+  }
+
+  function resetForms() {
+    document.querySelectorAll('form').forEach(form => form.reset());
+  }
+
+  // Navigation buttons handlers
+  document.getElementById('btn-home').onclick = () => {
+    currentUser = null;
+    currentRole = null;
+    btnLogout.classList.add('hidden');
+    navBar.style.display = 'block';
+    switchSection('login');
+  };
+
+  document.getElementById('btn-register').onclick = () => {
+    resetForms();
+    switchSection('register');
+  };
+
+  document.getElementById('btn-login').onclick = () => {
+    resetForms();
+    switchSection('login');
+  };
+
+  document.getElementById('btn-admin-login').onclick = () => {
+    resetForms();
+    switchSection('adminLogin');
+  };
+
+  btnLogout.onclick = () => {
+    currentUser = null;
+    currentRole = null;
+    btnLogout.classList.add('hidden');
+    navBar.style.display = 'block';
+    switchSection('login');
+    showMessage('Logged out successfully.');
+  };
+
+  // Student registration
+  document.getElementById('form-register').onsubmit = function (e) {
+    e.preventDefault();
+    const name = document.getElementById('reg-name').value.trim();
+    const email = document.getElementById('reg-email').value.trim().toLowerCase();
+    const studentId = document.getElementById('reg-studentid').value.trim();
+    const password = document.getElementById('reg-password').value;
+
+    if (students.find(s => s.email === email)) {
+      showMessage('Email already registered.');
+      return;
+    }
+
+    students.push({name, email, studentId, password});
+    showMessage('Registration success. Please login.');
+    resetForms();
+    switchSection('login');
+  };
+
+  // Student login
+  document.getElementById('form-login').onsubmit = function (e) {
+    e.preventDefault();
+    const email = document.getElementById('login-email').value.trim().toLowerCase();
+    const password = document.getElementById('login-password').value;
+    const student = students.find(s => s.email === email && s.password === password);
+
+    if (!student) {
+      showMessage('Invalid email or password.');
+      return;
+    }
+    currentUser = student;
+    currentRole = 'student';
+    showDashboard();
+  };
+
+  // Admin login
+  document.getElementById('form-admin-login').onsubmit = function(e) {
+    e.preventDefault();
+    const username = document.getElementById('admin-username').value.trim();
+    const password = document.getElementById('admin-password').value;
+    const admin = admins.find(a => a.username === username && a.password === password);
+    if (!admin) {
+      showMessage('Invalid admin credentials.');
+      return;
+    }
+    currentUser = admin;
+    currentRole = 'admin';
+    showDashboard();
+  };
+
+  // Show dashboard
+  function showDashboard() {
+    resetForms();
+    btnLogout.classList.remove('hidden');
+    navBar.style.display = 'none';
+    switchSection('dashboard');
+    document.getElementById('user-name').textContent = currentUser.name || currentUser.username;
+
+    if (currentRole === 'student') {
+      document.getElementById('student-section').classList.remove('hidden');
+      document.getElementById('admin-section').classList.add('hidden');
+      renderScholarshipList();
+      populateScholarshipDropdown();
+    } else if (currentRole === 'admin') {
+      document.getElementById('student-section').classList.add('hidden');
+      document.getElementById('admin-section').classList.remove('hidden');
+      renderAdminScholarships();
+    }
+  }
+
+  // Render scholarships for student view
+  function renderScholarshipList() {
+    const container = document.getElementById('scholarship-list');
+    container.innerHTML = '';
+    scholarships.forEach(sch => {
+      const div = document.createElement('div');
+      div.innerHTML = `<strong>${sch.title}</strong><br/>${sch.description}<br/><em>Eligibility: ${sch.eligibility}</em>`;
+      container.appendChild(div);
+    });
+  }
+
+  // Populate scholarship dropdown for application
+  function populateScholarshipDropdown() {
+    const dropdown = document.getElementById('apply-scholarship');
+    dropdown.innerHTML = `<option value="">-- Select --</option>`;
+    scholarships.forEach(sch => {
+      const option = document.createElement('option');
+      option.value = sch.id;
+      option.textContent = sch.title;
+      dropdown.appendChild(option);
+    });
+  }
+
+  // Student apply for scholarship
+  document.getElementById('form-apply').onsubmit = function(e) {
+    e.preventDefault();
+    const scholarshipId = parseInt(document.getElementById('apply-scholarship').value);
+    const fileInput = document.getElementById('apply-doc');
+    if (!scholarshipId) {
+      showMessage('Please select a scholarship.');
+      return;
+    }
+    if (fileInput.files.length === 0) {
+      showMessage('Please upload required document.');
+      return;
+    }
+    const file = fileInput.files[0];
+    // For demo, we just store file name, no real upload
+    applications.push({
+      studentEmail: currentUser.email,
+      scholarshipId,
+      documentName: file.name,
+      status: 'Pending'
+    });
+    showMessage('Application submitted successfully.');
+    resetForms();
+  };
+
+  // Admin post scholarship
+  document.getElementById('form-post-scholarship').onsubmit = function(e) {
+    e.preventDefault();
+    const title = document.getElementById('sch-name').value.trim();
+    const description = document.getElementById('sch-desc').value.trim();
+    const eligibility = document.getElementById('sch-eligibility').value.trim();
+
+    const newId = scholarships.length ? scholarships[scholarships.length - 1].id + 1 : 1;
+    scholarships.push({id: newId, title, description, eligibility});
+    showMessage('Scholarship posted.');
+    renderAdminScholarships();
+    resetForms();
+  };
+
+  // Render scholarships for admin
+  function renderAdminScholarships() {
+    const container = document.getElementById('admin-scholarship-list');
+    container.innerHTML = '';
+    if (scholarships.length === 0) {
+      container.textContent = 'No scholarships posted.';
+      return;
+    }
+    scholarships.forEach(sch => {
+      const div = document.createElement('div');
+      div.innerHTML = `<strong>${sch.title}</strong><br/>${sch.description}<br/><em>Eligibility: ${sch.eligibility}</em>`;
+      container.appendChild(div);
+    });
+  }
+
+  // Start app on login screen
+  switchSection('login');
+</script>
+</body>
+</html>
